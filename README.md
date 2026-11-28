@@ -63,6 +63,8 @@ pnpm dev
 
 Open http://localhost:5173 and create an account. Development needs no database server: data is stored by PGlite, an in-process Postgres, under `apps/server/.data/`.
 
+The API server restarts under `tsx watch` when a source file changes. Its `dev` script also watches every `.ts` file under `apps/server/src` and `packages/*/src`, test files excepted. Without that, an edit that imports a module before the module exists stops the server, and creating the module does not start it again: `tsx watch` watches only the files the server loaded.
+
 The Documents page lists documents you own and documents shared with you. Create flat folders to group the documents in your own list. Folders are private to your account, so moving a shared document changes only how it appears in your list. Deleting a folder returns its documents to the unfiled list without deleting them. Click an owned document's name to rename it, or click **Open** to open it. Its **⋯** menu still offers Rename, Duplicate, and Move to trash. A shared document's name opens it, and its menu offers Duplicate. Moving a document to the trash asks first, and the notice that follows has an Undo button.
 
 The **Trash** page lists the documents you own that were moved to the trash, newest first. A document in the trash keeps everything it holds, and no one can open it, including the people it is shared with. Its **⋯** menu, or a right-click, offers Restore and Delete forever. Restore puts it back in each person's list and folder, with its shares. Delete forever and **Empty trash** ask first and cannot be undone. Documents stay in the trash until you delete them.
