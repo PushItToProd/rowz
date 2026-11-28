@@ -124,16 +124,6 @@ export async function renameSpreadsheet(
     .where(eq(spreadsheets.id, spreadsheetId));
 }
 
-export async function deleteSpreadsheet(
-  ctx: RepositoryContext,
-  spreadsheetId: string,
-): Promise<void> {
-  await ctx.repository.findSpreadsheet(spreadsheetId, "own");
-  // Sessions that have it open learn that it is gone.
-  noteChange(spreadsheetId);
-  await ctx.db.delete(spreadsheets).where(eq(spreadsheets.id, spreadsheetId));
-}
-
 /**
  * Makes other transactions that count this user's email wait until this one
  * ends. Without it, two clicks at once would each count the email sent so

@@ -13,6 +13,7 @@ import type {
   SnapshotWithHistory,
   SpreadsheetSummary,
   TableRecord as StoredTable,
+  TrashedSpreadsheet,
   UndoResult,
   VersionRecord,
   ViewRecord,
@@ -76,6 +77,11 @@ export type SpreadsheetListItem = Omit<SpreadsheetSummary, "updatedAt"> & { upda
 /** A spreadsheet in the list, with the viewer's role on it. */
 export type ListedSpreadsheetItem = SpreadsheetListItem &
   Pick<ListedSpreadsheet, "role" | "hasErrors" | "folderId">;
+/** A document in the trash. Its dates arrive as ISO strings. */
+export type TrashedSpreadsheetItem = Omit<TrashedSpreadsheet, "updatedAt" | "deletedAt"> & {
+  updatedAt: string;
+  deletedAt: string;
+};
 export type DocumentListItem = Omit<DocumentList, "documents"> & {
   documents: ListedSpreadsheetItem[];
 };
@@ -241,8 +247,19 @@ export const api = {
       routes.spreadsheets[":spreadsheetId"].$patch({ param: { spreadsheetId }, json: { name } }),
     ),
 
-  deleteSpreadsheet: (spreadsheetId: string): Promise<void> =>
+  /** Moves a document to the trash, from which `restoreSpreadsheet` brings it back. */
+  trashSpreadsheet: (spreadsheetId: string): Promise<void> =>
     done(routes.spreadsheets[":spreadsheetId"].$delete({ param: { spreadsheetId } })),
+
+  listTrash: (): Promise<TrashedSpreadsheetItem[]> => body(routes.trash.$get()),
+
+  restoreSpreadsheet: (spreadsheetId: string): Promise<void> =>
+    done(routes.trash[":spreadsheetId"].restore.$post({ param: { spreadsheetId } })),
+
+  deleteForever: (spreadsheetId: string): Promise<void> =>
+    done(routes.trash[":spreadsheetId"].$delete({ param: { spreadsheetId } })),
+
+  emptyTrash: (): Promise<{ deleted: number }> => body(routes.trash.$delete()),
 
   createPage: (
     spreadsheetId: string,

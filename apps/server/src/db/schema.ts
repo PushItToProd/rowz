@@ -125,6 +125,12 @@ export const spreadsheets = pgTable(
      * before it is refused.
      */
     rewriteRevision: bigint("rewrite_revision", { mode: "number" }).notNull().default(0),
+    /**
+     * When the spreadsheet was moved to the trash, or null while it is not
+     * there. A spreadsheet in the trash is left out of the access subquery,
+     * so no one can open it until its owner restores it.
+     */
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
     createdAt,
     updatedAt,
   },

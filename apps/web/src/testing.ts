@@ -316,7 +316,11 @@ export function mockApi(): MockedApi {
       .mockImplementation(() => Promise.resolve({ revision: ++nextRevision, changed: null })),
     copyVersion: vi.fn(),
     renameSpreadsheet: vi.fn().mockResolvedValue(undefined),
-    deleteSpreadsheet: vi.fn().mockResolvedValue(undefined),
+    trashSpreadsheet: vi.fn().mockResolvedValue(undefined),
+    listTrash: vi.fn().mockResolvedValue([]),
+    restoreSpreadsheet: vi.fn().mockResolvedValue(undefined),
+    deleteForever: vi.fn().mockResolvedValue(undefined),
+    emptyTrash: vi.fn().mockResolvedValue({ deleted: 0 }),
     createPage: vi.fn(),
     renamePage: vi
       .fn()

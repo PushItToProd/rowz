@@ -1,6 +1,6 @@
 import { LIMITS } from "@spreadsheet-app/shared";
 import { randomUUID } from "node:crypto";
-import { and, asc, desc, eq, inArray, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
 import { noteChange, noteJournaled, requestContext } from "../../changes";
 import type { Database } from "../../db/client";
 import type { SpreadsheetRepository } from "../spreadsheets";
@@ -47,6 +47,7 @@ import * as historyOperations from "./history";
 import * as rewritesOperations from "./rewrites";
 import * as runsOperations from "./runs";
 import * as searchOperations from "./search";
+import * as trashOperations from "./trash";
 
 export const pageColumns = { id: pages.id, name: pages.name, position: pages.position };
 
@@ -101,14 +102,49 @@ export async function lockSpreadsheetRow(db: Database, spreadsheetId: string): P
     .where(eq(spreadsheets.id, spreadsheetId))
     .for("update");
 }
+/**
+ * Who may open which spreadsheet, and as what, among the spreadsheets in the
+ * trash or among those outside it.
+ */
+function accessSubquery(db: Database, trashed: boolean) {
+  const inTrash = trashed ? isNotNull(spreadsheets.deletedAt) : isNull(spreadsheets.deletedAt);
+  return db
+    .select({
+      spreadsheetId: spreadsheets.id,
+      userId: workspaceMembers.userId,
+      role: workspaceMembers.role,
+    })
+    .from(spreadsheets)
+    .innerJoin(workspaceMembers, eq(workspaceMembers.workspaceId, spreadsheets.workspaceId))
+    .where(inTrash)
+    .unionAll(
+      db
+        .select({
+          spreadsheetId: spreadsheetMembers.spreadsheetId,
+          userId: spreadsheetMembers.userId,
+          role: spreadsheetMembers.role,
+        })
+        .from(spreadsheetMembers)
+        .innerJoin(spreadsheets, eq(spreadsheets.id, spreadsheetMembers.spreadsheetId))
+        .where(inTrash),
+    );
+}
+
 /** Shared state and authorization/transaction machinery for the repository implementation. */
 export class RepositoryContext {
   /**
    * Who may open which spreadsheet, and as what: the members of its
-   * workspace, and the people it is shared with. Every query for spreadsheet
-   * data joins this, limited to the caller.
+   * workspace, and the people it is shared with. A spreadsheet in the trash
+   * is left out, so no one can open or change it. Every query for
+   * spreadsheet data joins this, limited to the caller.
    */
   readonly access;
+
+  /**
+   * The same rule as `access`, for the spreadsheets in the trash. Only the
+   * trash's own operations join this.
+   */
+  readonly trashAccess;
 
   constructor(
     readonly db: Database,
@@ -118,24 +154,8 @@ export class RepositoryContext {
     readonly repository: SpreadsheetRepository,
     private readonly forTransaction: (tx: Database) => RepositoryContext,
   ) {
-    this.access = db
-      .select({
-        spreadsheetId: spreadsheets.id,
-        userId: workspaceMembers.userId,
-        role: workspaceMembers.role,
-      })
-      .from(spreadsheets)
-      .innerJoin(workspaceMembers, eq(workspaceMembers.workspaceId, spreadsheets.workspaceId))
-      .unionAll(
-        db
-          .select({
-            spreadsheetId: spreadsheetMembers.spreadsheetId,
-            userId: spreadsheetMembers.userId,
-            role: spreadsheetMembers.role,
-          })
-          .from(spreadsheetMembers),
-      )
-      .as("access");
+    this.access = accessSubquery(db, false).as("access");
+    this.trashAccess = accessSubquery(db, true).as("trash_access");
   }
 
   /** This repository on an open transaction. */
@@ -400,7 +420,15 @@ export class RepositoryContext {
 
   readonly renameSpreadsheet = documentsOperations.renameSpreadsheet.bind(null, this);
 
-  readonly deleteSpreadsheet = documentsOperations.deleteSpreadsheet.bind(null, this);
+  readonly trashSpreadsheet = trashOperations.trashSpreadsheet.bind(null, this);
+
+  readonly listTrash = trashOperations.listTrash.bind(null, this);
+
+  readonly restoreSpreadsheet = trashOperations.restoreSpreadsheet.bind(null, this);
+
+  readonly deleteForever = trashOperations.deleteForever.bind(null, this);
+
+  readonly emptyTrash = trashOperations.emptyTrash.bind(null, this);
 
   readonly createPage = pagesOperations.createPage.bind(null, this);
 
@@ -600,8 +628,8 @@ export class RepositoryContext {
   }
 
   /** The join condition that limits a query to the spreadsheets the user may open. */
-  granted() {
-    return and(eq(this.access.spreadsheetId, spreadsheets.id), eq(this.access.userId, this.userId));
+  granted(access: typeof this.access | typeof this.trashAccess = this.access) {
+    return and(eq(access.spreadsheetId, spreadsheets.id), eq(access.userId, this.userId));
   }
   readonly personalWorkspace = documentsOperations.personalWorkspace.bind(null, this);
 }

@@ -80,8 +80,9 @@ export function spreadsheetRoutes(changes: ChangeFeed, shutdown?: AbortSignal) {
           return c.body(null, 204);
         },
       )
+      // Moves the spreadsheet to the trash. The routes under /trash restore it or delete it for good.
       .delete("/:spreadsheetId", zValidator("param", spreadsheetParam, onInvalid), async (c) => {
-        await c.var.repository.deleteSpreadsheet(c.req.valid("param").spreadsheetId);
+        await c.var.repository.trashSpreadsheet(c.req.valid("param").spreadsheetId);
         return c.body(null, 204);
       })
       /**

@@ -4,6 +4,16 @@ Decisions the author made, and choices by agents that the author has seen. Each 
 
 An entry's `**Standing.**` line says how firmly it holds: Rule, Default, or Stopgap. An entry without the line is a Default, which an agent may change when a task gives a reason. [CLAUDE.md](CLAUDE.md), "Decision records", defines the three.
 
+## 2026-11-28: Moving a document to the trash is confirmed
+
+The author decided that **Move to trash** in a document's menu asks first, in a dialog with a **Move to trash** button. After the move, a notice with Undo restores the document.
+
+**Standing.** Default.
+
+**Why.** Getting a document back from the trash takes more steps than an undo: open the Trash page, find the document, and restore it. The confirmation follows [ui.md](docs/design/ui.md), "Confirmation", which confirms the removal of a whole document.
+
+**What would reopen it.** The confirmation getting in the way when moving many documents to the trash, or the menu gaining the in-place confirmation that `ui.md` describes.
+
 ## 2026-10-31: Sheets and data tables are separate kinds of block to a person, and share storage
 
 The author asked for data tables and plain tables to be separate in the interface, and accepted an agent's recommendation to keep one storage model for both.

@@ -193,7 +193,7 @@ test("searches document content and names from the Documents page", async ({ pag
   await expect(page.getByRole("link", { name: "Untitled document", exact: true })).toBeVisible();
 });
 
-test("renames, duplicates, and deletes a document from the list", async ({ page }) => {
+test("renames, duplicates, and moves a document to the trash from the list", async ({ page }) => {
   await newSpreadsheet(page);
   await page.getByRole("link", { name: "← Documents" }).click();
 
@@ -211,13 +211,67 @@ test("renames, duplicates, and deletes a document from the list", async ({ page 
   await expect(copy).toBeVisible();
 
   await page.getByRole("button", { name: "Actions for Planning doc (copy)" }).click();
-  await page.getByRole("menuitem", { name: "Delete" }).click();
-  const confirm = page.getByRole("alertdialog", { name: "Delete document" });
-  await expect(confirm).toContainText("Delete Planning doc (copy)? This cannot be undone.");
-  await confirm.getByRole("button", { name: "Delete document" }).click();
+  await page.getByRole("menuitem", { name: "Move to trash" }).click();
+  await page
+    .getByRole("alertdialog", { name: "Move to trash" })
+    .getByRole("button", { name: "Move to trash" })
+    .click();
+  await expect(page.getByRole("status")).toContainText('Moved "Planning doc (copy)" to the trash');
 
   await expect(copy).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Planning doc", exact: true })).toBeVisible();
+});
+
+test("brings a document back from the trash, and deletes one forever", async ({ page }) => {
+  await newSpreadsheet(page);
+  await enter(page, "A1", "kept");
+  await page.getByRole("link", { name: "← Documents" }).click();
+  const document = page.getByRole("link", { name: "Untitled document", exact: true });
+
+  // Undo in the notice brings it straight back.
+  await page.getByRole("button", { name: "Actions for Untitled document" }).click();
+  await page.getByRole("menuitem", { name: "Move to trash" }).click();
+  await page
+    .getByRole("alertdialog", { name: "Move to trash" })
+    .getByRole("button", { name: "Move to trash" })
+    .click();
+  await expect(document).toHaveCount(0);
+  await page.getByRole("status").getByRole("button", { name: "Undo" }).click();
+  await expect(document).toBeVisible();
+
+  // The trash restores it later, with what it held.
+  await page.getByRole("button", { name: "Actions for Untitled document" }).click();
+  await page.getByRole("menuitem", { name: "Move to trash" }).click();
+  await page
+    .getByRole("alertdialog", { name: "Move to trash" })
+    .getByRole("button", { name: "Move to trash" })
+    .click();
+  await expect(document).toHaveCount(0);
+  await page.getByRole("link", { name: "Trash", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Trash" })).toBeVisible();
+  await page.getByRole("button", { name: "Actions for Untitled document" }).click();
+  await page.getByRole("menuitem", { name: "Restore" }).click();
+  await expect(page.getByText("The trash is empty.")).toBeVisible();
+  await page.getByRole("status").getByRole("link", { name: "Open" }).click();
+  await expect(cell(page, "A1")).toHaveText("kept");
+
+  // Deleting forever asks first.
+  await page.getByRole("link", { name: "← Documents" }).click();
+  await page.getByRole("button", { name: "Actions for Untitled document" }).click();
+  await page.getByRole("menuitem", { name: "Move to trash" }).click();
+  await page
+    .getByRole("alertdialog", { name: "Move to trash" })
+    .getByRole("button", { name: "Move to trash" })
+    .click();
+  await page.getByRole("link", { name: "Trash", exact: true }).click();
+  await page.getByText("Untitled document").click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Delete forever" }).click();
+  const confirm = page.getByRole("alertdialog", { name: "Delete forever" });
+  await expect(confirm).toContainText("Delete Untitled document forever? This cannot be undone.");
+  await confirm.getByRole("button", { name: "Delete forever" }).click();
+  await expect(page.getByText("The trash is empty.")).toBeVisible();
+  await page.getByRole("link", { name: "Documents", exact: true }).click();
+  await expect(page.getByText("No documents yet.")).toBeVisible();
 });
 
 test("opens an owned document from a click on its name in the list", async ({ page }) => {

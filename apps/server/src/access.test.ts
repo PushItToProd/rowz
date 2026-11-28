@@ -51,9 +51,17 @@ afterAll(() => server.close());
 
 type Route = [method: string, path: string, body?: unknown];
 
-/** Account-scoped routes; moving a document also checks that the caller can read it. */
+/**
+ * Account-scoped routes; moving a document also checks that the caller can
+ * read it. The trash's routes act only on documents in the trash, which
+ * `trash.test.ts` tries as each kind of caller.
+ */
 const accountRoutes: Route[] = [
   ["GET", "/spreadsheets"],
+  ["GET", "/trash"],
+  ["POST", `/trash/${UNKNOWN_ID}/restore`],
+  ["DELETE", `/trash/${UNKNOWN_ID}`],
+  ["DELETE", "/trash"],
   ["GET", "/search?q=not-a-match"],
   ["POST", "/spreadsheets", { name: "x" }],
   ["POST", "/spreadsheets/import", {}],
@@ -78,8 +86,8 @@ function readRoutes(): Route[] {
 
 /**
  * The routes other than a GET that change no spreadsheet's contents. These
- * manage the caller's account or private document list. Every other such
- * route must be in `writeRoutes`.
+ * manage the caller's account, private document list, or trash. Every other
+ * such route must be in `writeRoutes`.
  */
 const CHANGES_NO_SPREADSHEET = [
   "POST /spreadsheets",
@@ -90,6 +98,9 @@ const CHANGES_NO_SPREADSHEET = [
   "PATCH /folders/:folderId",
   "DELETE /folders/:folderId",
   "PUT /spreadsheets/:spreadsheetId/folder",
+  "POST /trash/:spreadsheetId/restore",
+  "DELETE /trash/:spreadsheetId",
+  "DELETE /trash",
 ];
 
 /** Every route that changes the spreadsheet, least destructive first so each still has a target. */

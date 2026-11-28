@@ -785,6 +785,9 @@ const NOT_JOURNALED = [
   "PATCH /folders/:folderId",
   "DELETE /folders/:folderId",
   "PUT /spreadsheets/:spreadsheetId/folder",
+  "POST /trash/:spreadsheetId/restore",
+  "DELETE /trash/:spreadsheetId",
+  "DELETE /trash",
 ];
 
 describe("undo round trips", () => {

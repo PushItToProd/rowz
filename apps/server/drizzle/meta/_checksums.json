@@ -72,6 +72,10 @@
     {
       "tag": "0017_groovy_dreadnoughts",
       "sha256": "ed94a9be24572147a9ba67b4b0ee4aef99547b90b61c9dde487d5328ff94cfd2"
+    },
+    {
+      "tag": "0018_mute_talkback",
+      "sha256": "46b935c759aad03df285ad16c7d5343331fc19361cadb401add95ef5bd99117a"
     }
   ]
 }

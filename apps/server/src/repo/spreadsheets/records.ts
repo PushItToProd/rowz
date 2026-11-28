@@ -41,6 +41,11 @@ export interface ListedSpreadsheet extends SpreadsheetSummary {
   folderId: string | null;
 }
 
+/** A spreadsheet in the caller's trash, which only its owner sees. */
+export interface TrashedSpreadsheet extends SpreadsheetSummary {
+  deletedAt: Date;
+}
+
 export interface FolderRecord {
   id: string;
   name: string;

@@ -301,19 +301,32 @@ const importFile = (event: Event): Promise<void> =>
     await router.push({ name: "editor", params: { spreadsheetId: created.id } });
   });
 
+/**
+ * Moves a document to the trash after asking. Getting it back takes a visit
+ * to the trash, so the move is confirmed even though it can be reversed.
+ */
 const remove = (document: ListedSpreadsheetItem): Promise<void> =>
   run(async () => {
     if (document.role !== "owner") return;
-    if (
-      !(await dialog.confirm({
-        title: "Delete document",
-        message: `Delete ${document.name}? This cannot be undone.`,
-        confirmLabel: "Delete document",
-        danger: true,
-      }))
-    )
-      return;
-    await api.deleteSpreadsheet(document.id);
+    const confirmed = await dialog.confirm({
+      title: "Move to trash",
+      message: `Move ${document.name} to the trash? You can restore it from Trash.`,
+      confirmLabel: "Move to trash",
+      danger: true,
+    });
+    if (!confirmed) return;
+    await api.trashSpreadsheet(document.id);
+    await refreshData();
+    notice.value = {
+      kind: "success",
+      text: `Moved "${document.name}" to the trash`,
+      action: { label: "Undo", run: () => void restore(document) },
+    };
+  });
+
+const restore = (document: ListedSpreadsheetItem): Promise<void> =>
+  run(async () => {
+    await api.restoreSpreadsheet(document.id);
     await refreshData();
   });
 
@@ -492,7 +505,14 @@ const actionItems = computed<MenuItem[]>(() => {
       : []),
     { label: "Duplicate", run: () => void duplicate(target) },
     ...(target.role === "owner"
-      ? [{ label: "Delete", danger: true, separated: true, run: () => void remove(target) }]
+      ? [
+          {
+            label: "Move to trash",
+            danger: true,
+            separated: true,
+            run: () => void remove(target),
+          },
+        ]
       : []),
   ];
   return items;
@@ -519,6 +539,7 @@ onBeforeUnmount(() => {
     <header class="list__header">
       <span class="brand">{{ APP_NAME }}</span>
       <h1>Documents</h1>
+      <RouterLink :to="{ name: 'trash' }">Trash</RouterLink>
       <RouterLink :to="{ name: 'help' }">Help</RouterLink>
       <span class="list__user">{{ session.user?.email }}</span>
       <button type="button" @click="signOut">Sign out</button>

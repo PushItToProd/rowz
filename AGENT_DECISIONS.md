@@ -4,6 +4,18 @@ Choices by agents that the author has not seen. Each entry says what was decided
 
 Every entry here is safe to build on. Its `**Standing.**` line says Default or Stopgap, and an entry without the line is a Default. [CLAUDE.md](CLAUDE.md), "Decision records", defines them.
 
+## 2026-11-28: Trash for deleted documents
+
+**Choice.** `DELETE /spreadsheets/:id` sets `spreadsheets.deleted_at` and keeps the document. The access subquery in `apps/server/src/repo/spreadsheets/context.ts` leaves out documents with `deleted_at` set, so the document is closed to its owner and the people it is shared with. Routes under `/trash` list the caller's trashed documents, restore one, delete one forever, and empty the trash. Only a workspace owner sees and acts on a trashed document. Shared editors and viewers get 403 on its trash routes, and others get 404. The trash keeps documents until the owner deletes them; nothing purges it on a timer. The web app has a Trash page at `/trash`, linked from the Documents header.
+
+**Standing.** Default.
+
+**Why.** Excluding trashed documents in the one access subquery makes every existing route and search refuse them without a check of their own. A timed purge would be an automatic deletion the owner did not ask for.
+
+**Choice.** Delete forever and Empty trash confirm in a dialog that says the deletion cannot be undone. The menu does not yet confirm in place, so the dialogs follow the existing pattern. [DECISIONS.md](DECISIONS.md), "Moving a document to the trash is confirmed", covers the move itself.
+
+**To change.** For a timed purge, delete rows with an old `deleted_at` in `trash.ts`.
+
 ## 2026-10-08: Consistent CSV formula warnings
 
 **Choice.** Use one warning sentence in both CSV replacement and append confirmations.

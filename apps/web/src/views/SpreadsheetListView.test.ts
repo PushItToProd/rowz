@@ -42,6 +42,7 @@ async function render(): Promise<VueWrapper> {
     routes: [
       { path: "/", name: "spreadsheets", component: { template: "<div />" } },
       { path: "/help", name: "help", component: { template: "<div />" } },
+      { path: "/trash", name: "trash", component: { template: "<div />" } },
       { path: "/s/:spreadsheetId", name: "editor", component: { template: "<div />" } },
       { path: "/login", name: "login", component: { template: "<div />" } },
     ],
@@ -354,7 +355,7 @@ it("opens an accessible actions menu and renames an owned document inline", asyn
   expect(menu.findAll('[role="menuitem"]').map((item) => item.text())).toEqual([
     "Rename",
     "Duplicate",
-    "Delete",
+    "Move to trash",
   ]);
   expect(globalThis.document.activeElement?.textContent.trim()).toBe("Rename");
   await menu.trigger("keydown", { key: "ArrowDown" });
@@ -479,12 +480,12 @@ it("shows only Duplicate for a shared document", async () => {
   expect(view.find('button[aria-label="Delete document Plan"]').exists()).toBe(false);
 });
 
-it("confirms before deleting an owned document", async () => {
+it("confirms before moving an owned document to the trash, and Undo restores it", async () => {
   dialogHost = mountDialogHost();
   server.listSpreadsheets
     .mockResolvedValueOnce(listed([], [document(null)]))
-    .mockResolvedValueOnce(listed([], []));
-  server.deleteSpreadsheet.mockResolvedValue(undefined);
+    .mockResolvedValueOnce(listed([], []))
+    .mockResolvedValueOnce(listed([], [document(null)]));
   const view = await render();
 
   await view.get('button[aria-label="Actions for Plan"]').trigger("click", {
@@ -492,17 +493,34 @@ it("confirms before deleting an owned document", async () => {
     clientY: 60,
   });
   await flushPromises();
-  await bodyGet('[role="menuitem"][class*="danger"]').trigger("click");
+  const item = bodyGet('[role="menuitem"][class*="danger"]');
+  expect(item.text()).toBe("Move to trash");
+  await item.trigger("click");
   await flushPromises();
 
   expect(appDialog()?.getAttribute("role")).toBe("alertdialog");
-  expect(appDialog()?.textContent).toContain("Delete Plan? This cannot be undone.");
-  expect(server.deleteSpreadsheet).not.toHaveBeenCalled();
+  expect(appDialog()?.textContent).toContain(
+    "Move Plan to the trash? You can restore it from Trash.",
+  );
+  expect(server.trashSpreadsheet).not.toHaveBeenCalled();
   await respondToDialog("confirm");
   await flushPromises();
 
-  expect(server.deleteSpreadsheet).toHaveBeenCalledExactlyOnceWith("d1");
+  expect(server.trashSpreadsheet).toHaveBeenCalledExactlyOnceWith("d1");
   expect(view.find('a[href="/s/d1"]').exists()).toBe(false);
+  expect(view.get('.notice[role="status"] > span').text()).toBe('Moved "Plan" to the trash');
+
+  await view.get(".notice__action").trigger("click");
+  await flushPromises();
+
+  expect(server.restoreSpreadsheet).toHaveBeenCalledExactlyOnceWith("d1");
+  expect(view.find('a[href="/s/d1"]').exists()).toBe(true);
+});
+
+it("links to the trash", async () => {
+  server.listSpreadsheets.mockResolvedValue(listed([], [document(null)]));
+  const view = await render();
+  expect(view.get('a[href="/trash"]').text()).toBe("Trash");
 });
 
 it("duplicates a readable document in the list and shows a success notice", async () => {

@@ -12,6 +12,7 @@ import {
 import { pageRoutes } from "./routes/pages";
 import { searchRoutes } from "./routes/search";
 import { folderRoutes } from "./routes/folders";
+import { trashRoutes } from "./routes/trash";
 import { spreadsheetRoutes } from "./routes/spreadsheets";
 import { tableRoutes } from "./routes/tables";
 import { blockRowRoutes } from "./routes/blockRows";
@@ -33,6 +34,7 @@ export type {
   SnapshotWithHistory,
   SpreadsheetSummary,
   TableRecord,
+  TrashedSpreadsheet,
   UndoResult,
   VersionRecord,
   ViewRecord,
@@ -58,6 +60,7 @@ export function createApp(dependencies: AppDependencies) {
     .use(requireSession(dependencies))
     .use(announceChanges(changes))
     .route("/folders", folderRoutes())
+    .route("/trash", trashRoutes())
     .route("/search", searchRoutes())
     .route("/spreadsheets", spreadsheetRoutes(changes, dependencies.shutdown))
     .route("/pages", pageRoutes())

@@ -26,6 +26,8 @@ Open work is grouped by product area. Priorities order work; hashtags identify t
 
 - [ ] **Author** **P3** (Claude) for the author: review these overnight-work commits closely: 453f7ac (block header buttons removed, five rounds), 75b0a94 (one-click rename), 74f3350 (lazy `AND` and `OR`), 43750ae (`Notice.detail`, which overlaps the open "underlying error" item under Menus, dialogs, and messages). Commit 4e9aa4f lacks the Co-Authored-By trailer
 
+- [ ] **Author** (Claude) for the author: review the document trash in [AGENT_DECISIONS.md](AGENT_DECISIONS.md), "Trash for deleted documents". It adds a schema column and changes what `DELETE /spreadsheets/:id` does
+
 - [ ] **Author** (Claude) discuss and draft a macro memo as an addendum to the formula-language proposal; see [questions](plans/commands-navigation-and-macros.md). #formula-language
 - [ ] **Author** (Claude) plan cross-document references after the macro memo; see [planning notes](plans/commands-navigation-and-macros.md). #formula-language
 
@@ -272,7 +274,8 @@ Open work is grouped by product area. Priorities order work; hashtags identify t
 - [ ] **Author** **P7** (Claude) comments on cells, blocks, pages, and whole documents #agents
   - (author) comments are also a way to give feedback to an AI agent on a document it created or edited, which makes them useful to one person
 
-- [ ] **P1** add a trash bin for deleted docs instead of nuking them right away #documents
+- [x] **P1** add a trash bin for deleted docs instead of nuking them right away #documents
+- [ ] **P10** (Claude) the Documents page opens a document's menu only from its **⋯** button; a right-click on the row shows the browser's menu. The Trash page's rows open their menu on right-click #documents
 - [ ] **P11** (Claude) the browser still sends a starting `revision` with formula writes, and the request schemas accept it "for older clients" (`writtenAt` in `packages/shared/src/index.ts`). The server ignores it since parallel editing became last submitter wins. Stop sending it and remove it from the schemas. #codebase
 
 ## Accounts and email

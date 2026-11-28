@@ -10,6 +10,7 @@ import EditorView from "./views/EditorView.vue";
 import HelpView from "./views/HelpView.vue";
 import { HELP_PAGES } from "./views/help/pages";
 import SpreadsheetListView from "./views/SpreadsheetListView.vue";
+import TrashView from "./views/TrashView.vue";
 
 export function createAppRouter(history: RouterHistory = createWebHistory()): Router {
   const router = createRouter({
@@ -18,6 +19,7 @@ export function createAppRouter(history: RouterHistory = createWebHistory()): Ro
       { path: "/login", name: "login", component: AuthView, props: { mode: "login" } },
       { path: "/signup", name: "signup", component: AuthView, props: { mode: "signup" } },
       { path: "/", name: "spreadsheets", component: SpreadsheetListView },
+      { path: "/trash", name: "trash", component: TrashView },
       { path: "/s/:spreadsheetId/p/:pageId?", name: "editor", component: EditorView, props: true },
       {
         path: "/spreadsheets/:spreadsheetId",

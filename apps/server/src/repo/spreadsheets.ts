@@ -28,6 +28,7 @@ import {
   type SpreadsheetSummary,
   type FolderRecord,
   type DocumentList,
+  type TrashedSpreadsheet,
   type BlockRowRecord,
   type PageRecord,
   type TableRecord,
@@ -51,6 +52,7 @@ export type {
   ListedSpreadsheet,
   FolderRecord,
   DocumentList,
+  TrashedSpreadsheet,
   BlockRowRecord,
   PageRecord,
   TableRecord,
@@ -193,8 +195,32 @@ export class SpreadsheetRepository {
     return this.context.renameSpreadsheet(spreadsheetId, name);
   }
 
-  async deleteSpreadsheet(spreadsheetId: string): Promise<void> {
-    return this.context.deleteSpreadsheet(spreadsheetId);
+  /**
+   * Moves a spreadsheet to the trash. It keeps everything it holds, and no
+   * one can open it until its owner restores it or deletes it for good.
+   */
+  async trashSpreadsheet(spreadsheetId: string): Promise<void> {
+    return this.context.trashSpreadsheet(spreadsheetId);
+  }
+
+  /** The spreadsheets in the trash that the caller owns, most recently deleted first. */
+  async listTrash(): Promise<TrashedSpreadsheet[]> {
+    return this.context.listTrash();
+  }
+
+  /** Takes a spreadsheet out of the trash, back where it was in each person's list. */
+  async restoreSpreadsheet(spreadsheetId: string): Promise<void> {
+    return this.context.restoreSpreadsheet(spreadsheetId);
+  }
+
+  /** Deletes a spreadsheet in the trash and everything it holds. Nothing can bring it back. */
+  async deleteForever(spreadsheetId: string): Promise<void> {
+    return this.context.deleteForever(spreadsheetId);
+  }
+
+  /** Deletes every spreadsheet in the trash that the caller owns, and says how many. */
+  async emptyTrash(): Promise<number> {
+    return this.context.emptyTrash();
   }
 
   /** Creates a page with one empty table. Without a name the page gets the next free `Page N`. */
